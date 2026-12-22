@@ -40,8 +40,14 @@ func RunTask(task tasks.Task) error {
 		return err
 	}
 
+	// Prompt before anything runs
+	promptInputsForTask(applyPlatformOverrides(task), resolver)
+
 	// Execute dependencies (if any), then this task.
 	if task.DependsOn != nil && len(task.DependsOn.Tasks) > 0 {
+		for _, lbl := range task.DependsOn.Tasks {
+			promptInputsForTask(applyPlatformOverrides(index[lbl]), resolver)
+		}
 		switch strings.ToLower(task.DependsOrder) {
 		case "sequence":
 			for _, lbl := range task.DependsOn.Tasks {
@@ -169,9 +175,6 @@ func startAndWaitReady(ctx context.Context, cmd *execCmdShim, interactive bool, 
 
 func runTaskInternal(t tasks.Task, workspace string, resolver *InputResolver, waitForReady bool) error {
 	eff := applyPlatformOverrides(t)
-
-	// ---- Prompt for all inputs referenced by this effective task BEFORE doing anything else ----
-	promptInputsForTask(eff, resolver)
 
 	// Prelim vars (process cwd)
 	preVars := buildVSCodeVarMapWithCWD(workspace, mustGetwd())
